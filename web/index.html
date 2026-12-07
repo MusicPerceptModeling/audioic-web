@@ -6,12 +6,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
 <title>Musical Surprise Calculator</title>
 <!--
-  IC of the ADM (pa-audioic) for audio files, computed in the browser
-  (app.js, adm.js; ONNX graphs from code/python/admonnx.py), read from
-  models/ next to the page (locally a link to local/adm-onnx; ?models=URL to
+  AudioIC-Web: IC of AudioIC (pa-audioic) for audio files, computed in the browser
+  (app.js, audioic.js; ONNX graphs from code/python/admonnx.py), read from
+  models/ next to the page (locally a link to local/audioic-onnx; ?models=URL to
   override). Locally: serve the repository root (`python3 -m http.server`) and
   open http://localhost:8000/code/web/index.html. Published with GitHub Pages
-  from MusicPerceptModeling/adm-web (makesite.sh).
+  from MusicPerceptModeling/audioic-web (makesite.sh).
   HISTORY
   2026-11-20: written (SG) (agent)
   2026-11-20: entropy (SG) (agent)
@@ -19,7 +19,8 @@
   2026-11-21: footer (attribution, licence, privacy) for publication (SG) (agent)
   2026-11-21: plot (plot.js) (SG) (agent)
   2026-12-02: encoder window setting; text on GPU memory (SG) (agent)
-  2026-12-03: encoder window options in ascending order (SG) (agent)
+  2026-12-03: encoder window options and tooltip in ascending order (SG) (agent)
+  2026-12-07: model name AudioIC; site AudioIC-Web (MusicPerceptModeling/audioic-web) (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -91,8 +92,8 @@
 <body>
 <main>
   <h1>Musical surprise and uncertainty from audio</h1>
-  <p class="note">Information content (IC, surprise) and entropy (uncertainty) of each 93-ms frame, from the audio-based autoregressive diffusion model
-    (ADM; Bjare et al., 2026). Everything is computed in this browser: your audio files are never uploaded.</p>
+  <p class="note">Information content (IC, surprise) and entropy (uncertainty) of each 93-ms frame, from AudioIC, an audio-based autoregressive diffusion model
+    (Bjare et al., 2026). Everything is computed in this browser: your audio files are never uploaded.</p>
   <div id="status">Starting…</div>
   <div class="settings">
     <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as admcompute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
@@ -100,7 +101,7 @@
     <label><input id="entropy" type="checkbox" checked> Entropy</label>
     <label>Samples <input id="samples" type="number" value="32" min="1" title="Monte Carlo samples per frame for entropy (32 as in the paper; more are slower but less noisy)"></label>
     <label>Seed <input id="seed" type="number" value="0" min="0" title="For the random numbers of the estimators"></label>
-    <label title="The encoder turns the audio into latent frames in windows; a 15-s window needs about 1.9 GB of GPU memory, 30 s about 3.4 GB (GPUs with more than 4 GB), 7.5 s about 1.1 GB. The values change very slightly with the window">Encoder window <select id="encwin">
+    <label title="The encoder turns the audio into latent frames in windows; a 7.5-s window needs about 1.1 GB of GPU memory, 15 s (the default) about 1.9 GB, 30 s about 3.4 GB (GPUs with more than 4 GB). The values change very slightly with the window">Encoder window <select id="encwin">
       <option value="7.5">7.5 s</option><option value="15" selected>15 s</option><option value="30">30 s</option></select></label>
   </div>
   <div id="drop" class="disabled">Drop audio files or folders here (WAV, MP3, FLAC, M4A, …)
@@ -118,13 +119,13 @@
   <div id="plot"></div>
   <p class="note">CSV columns as <code>admcompute.py</code>: Frame, Time (s, start of the frame), IC_&lt;t&gt; and Entropy_&lt;t&gt; (nats) for each noise level t;
     leading and trailing silence (60 dB) is NaN. Folders are searched recursively; the ZIP and the output folder keep their structure and add
-    <code>adm-web-log.json</code> (settings, model version, frames, time, measured loudness and gain per file). Up to about 7 min per file. Entropy takes most of the time (32 Monte Carlo samples, with a variance reduction: frame-wise values repeat with r ≈ .97–.99 at t = 0.6);
+    <code>audioic-web-log.json</code> (settings, model version, frames, time, measured loudness and gain per file). Up to about 7 min per file. Entropy takes most of the time (32 Monte Carlo samples, with a variance reduction: frame-wise values repeat with r ≈ .97–.99 at t = 0.6);
     for entropy, noise levels must be multiples of 0.01.</p>
   <footer class="note">
     <p><strong>Privacy.</strong> Your audio is decoded and analysed on your own computer and is never uploaded.
       The page downloads only the ONNX Runtime library (jsDelivr) and the model files (this site).</p>
-    <p><strong>Model.</strong> Perceptually aligned autoregressive rectified flow (pa-audioic; Bjare, Cantisani, Pasini,
-      Lattner &amp; Widmer, 2026, EUSIPCO) on Music2Latent latents (pa-music2latent; Pasini, Lattner &amp; Fazekas, 2024,
+    <p><strong>Model.</strong> AudioIC, perceptually aligned (pa-audioic; Bjare, Cantisani, Pasini,
+      Lattner &amp; Widmer, 2026, EUSIPCO), an autoregressive rectified flow on Music2Latent latents (pa-music2latent; Pasini, Lattner &amp; Fazekas, 2024,
       ISMIR), from the Institute of Computational Perception, Johannes Kepler University Linz
       (<a href="https://github.com/CPJKU/pa-audioic">github.com/CPJKU/pa-audioic</a>). The weights are licensed under
       <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>; for this page they were converted to ONNX
@@ -140,7 +141,7 @@
     <p><strong>Length.</strong> The model's context holds at most 4,600 frames (about 7.1 min), so longer files are not
       analysed. IC depends strongly on how much music precedes a frame, so cutting a longer piece into separate excerpts
       gives each excerpt its own start, with higher IC at the beginning.</p>
-    <p><strong>Source.</strong> <a href="https://github.com/MusicPerceptModeling/adm-web">github.com/MusicPerceptModeling/adm-web</a></p>
+    <p><strong>Source.</strong> <a href="https://github.com/MusicPerceptModeling/audioic-web">github.com/MusicPerceptModeling/audioic-web</a></p>
   </footer>
 </main>
 <script type="module" src="app.js"></script>

@@ -1,10 +1,10 @@
-# Musical surprise and uncertainty estimation using the autoregressive diffusion model (ADM) in the web browser
+# AudioIC-Web: musical surprise and uncertainty estimation using AudioIC in the web browser
 
-This is a WebGPU implementation of the Autoregressive diffusion model (ADM) to compute information content (IC, surprise) and entropy (uncertainty) directly from music audio files using the autoregressive diffusion model (ADM; [Bjare et al., 2025, NeurIPS](https://openreview.net/forum?id=rXUKO0ysUy); <https://github.com/CPJKU/pa-audioic>).
+This is a WebGPU implementation of AudioIC, an autoregressive diffusion model, to compute information content (IC, surprise) and entropy (uncertainty) directly from music audio files ([Bjare et al., 2025, NeurIPS](https://openreview.net/forum?id=rXUKO0ysUy); perceptually aligned AudioIC: <https://github.com/CPJKU/pa-audioic>).
 
 **No audio file is uploaded!** There is no backend server. Everything runs within your browser.
 
-🚀 Go to <https://musicperceptmodeling.github.io/adm-web> to try it out for yourself!
+🚀 Go to <https://musicperceptmodeling.github.io/audioic-web> to try it out for yourself!
 
 ## Differences from the [PyTorch implementation](https://github.com/CPJKU/pa-audioic)
 - Loudness equalisation to -23 LUFS before encoding
@@ -21,7 +21,7 @@ log p_t(x) = log N(z₀; 0, I) − ∫₀^{1−t} tr(∂v/∂x) dτ
 
 ```
 H_t = Exp[ -log N(z₀; 0, I) + ∫₀^{1−t} tr(∂v/∂x) dτ ] 
-    = Exp[ -log N(z₀; 0, I)] + EXP[ ∫₀^{1−t} tr(∂v/∂x) dτ ]
+    = Exp[ -log N(z₀; 0, I)] + Exp[ ∫₀^{1−t} tr(∂v/∂x) dτ ]
 ```
 
 3. That is, the first term can be derived from the theoretical distribution, which reduces the estimation variance:

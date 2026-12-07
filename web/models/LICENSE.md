@@ -2,7 +2,7 @@
 
 `encoder.onnx`, `context.onnx` and `mlpstep.onnx` are the weights of
 
-- **pa-audioic** (perceptually aligned autoregressive rectified flow; `pa_rectflow.pt`):
+- **pa-audioic** (perceptually aligned AudioIC, an autoregressive rectified flow; `pa_rectflow.pt`):
   Bjare, M. R., Cantisani, G., Pasini, M., Lattner, S., & Widmer, G. (2026). Perceptually aligning
   representations of music via noise-augmented autoencoders. *European Signal Processing Conference
   (EUSIPCO 2026)*. https://github.com/CPJKU/pa-audioic
@@ -18,6 +18,6 @@ https://creativecommons.org/licenses/by-nc/4.0/). Source: Hugging Face CPJKU/pa-
 **Changes:** converted to ONNX with `tools/admonnx.py` (the weights are unchanged). `mlpstep.onnx`
 evaluates the diffusion MLP together with Jacobian-vector products for the Skilling-Hutchinson trace
 estimate (forward mode, written out explicitly). The Music2Latent STFT representation, the Euler
-integration and the Monte Carlo sampling are done in `adm.js`.
+integration and the Monte Carlo sampling are done in `audioic.js`.
 
 These files may be used for non-commercial purposes only, with attribution as above.

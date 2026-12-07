@@ -1,8 +1,8 @@
 // Page logic of index.html: loads the ONNX graphs (cached in the browser),
-// decodes audio files locally and computes IC and entropy with adm.js, one
+// decodes audio files locally and computes IC and entropy with audioic.js, one
 // file at a time. Files, or folders (searched recursively for audio), are
 // dropped or chosen; results are offered per file, as one ZIP (CSVs in the
-// folder structure of the input, plus adm-web-log.json), and, where the
+// folder structure of the input, plus audioic-web-log.json), and, where the
 // browser allows (Chrome, Edge), written to a chosen folder as they finish.
 // Audio is never uploaded: the only network requests are for the ONNX
 // Runtime library and the model files.
@@ -20,38 +20,40 @@
 //             SG): encoder windows of 15 s (30 or 7.5 s in the settings), the context of
 //             files over 5.6 min on the CPU; after a failure the file is retried with less
 //             memory (SG) (agent)
+// 2026-12-07: names after the model, AudioIC: audioic.js, audioic.json, cache audioic-onnx-*
+//             (old adm-onnx-* caches deleted), audioic-web-log.json, audioic-web-results.zip (SG) (agent)
 
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
-import * as adm from "./adm.js";
+import * as audioic from "./audioic.js";
 import { renderPlot } from "./plot.js";
 
 const ORT_VERSION = "1.31.1";
 ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
-const MODEL_BASE = new URL(new URLSearchParams(location.search).get("models") || "models/", location.href);   // models/ next to the page (locally: a link to local/adm-onnx)
+const MODEL_BASE = new URL(new URLSearchParams(location.search).get("models") || "models/", location.href);   // models/ next to the page (locally: a link to local/audioic-onnx)
 const AUDIO = /\.(wav|wave|mp3|flac|m4a|aac|mp4|ogg|oga|opus|aif|aiff|aifc|caf|webm)$/i;
 const $ = (id) => document.getElementById(id);
 let runners = null, modelMeta = {}, backend = "", queue = Promise.resolve();
 // Memory plan (see planMemory): encoder window (s) and on which device it runs,
 // the longest context (frames) run on the GPU, and rows per MLP call for entropy
 const plan = { encoderWindow: 15, encoderOn: "gpu", contextGpuMaxFrames: Infinity, maxRows: 16384 };
-const PLAN_KEY = "adm-web-encoder-window-cap";   // localStorage: window cap after a GPU failure on this computer
+const PLAN_KEY = "audioic-web-encoder-window-cap";   // localStorage: window cap after a GPU failure on this computer
 let outDir = null;                       // FileSystemDirectoryHandle (Save to folder)
 const done = [];                         // { csvPath, csv } of finished files
 const batch = { total: 0, finished: 0, errors: 0 };
-const log = { tool: "ADM in the browser (code/web/index.html)", files: [] };
+const log = { tool: "AudioIC-Web (code/web/index.html)", files: [] };
 
 function status(text, cls = "") { $("status").textContent = text; $("status").className = cls; }
 
 // ---- Model -------------------------------------------------------------------
-// The graphs are cached in the browser under the version in adm.json (a hash of
+// The graphs are cached in the browser under the version in audioic.json (a hash of
 // the graphs, written by admonnx.py export); older versions are deleted.
 let cacheName = null;
 async function openCache() {
   try {
-    modelMeta = await (await fetch(new URL("adm.json", MODEL_BASE), { cache: "no-store" })).json();
-    cacheName = "adm-onnx-" + modelMeta.version;
-    for (const k of await caches.keys()) if (k.startsWith("adm-onnx-") && k !== cacheName) await caches.delete(k);
-  } catch { cacheName = null; /* no adm.json or no Cache Storage: always download */ }
+    modelMeta = await (await fetch(new URL("audioic.json", MODEL_BASE), { cache: "no-store" })).json();
+    cacheName = "audioic-onnx-" + modelMeta.version;
+    for (const k of await caches.keys()) if (/^(audioic|adm)-onnx-/.test(k) && k !== cacheName) await caches.delete(k);
+  } catch { cacheName = null; /* no audioic.json or no Cache Storage: always download */ }
 }
 
 async function loadModel(name) {
@@ -69,7 +71,7 @@ async function loadModel(name) {
 
 // ---- GPU memory ----------------------------------------------------------------
 // The page aims at most GPU_BUDGET of GPU memory (SG, 2026-12-02), so that it runs
-// on GPUs with 4 GB or less: peak memory as estimated in adm.js (encoderPeakBytes:
+// on GPUs with 4 GB or less: peak memory as estimated in audioic.js (encoderPeakBytes:
 // a 30-s window about 3.4 GB, 15 s about 1.9 GB, 7.5 s about 1.1 GB). Windows
 // smaller than the chosen one are imposed after a failure (localStorage).
 const GPU_BUDGET = 2e9;
@@ -78,7 +80,7 @@ function planMemory() {
   const cap = Number(localStorage.getItem(PLAN_KEY)) || 30, w = Math.min(Number($("encwin").value), cap);
   Object.assign(plan, { encoderWindow: w, encoderOn: "gpu" });
   if (backend !== "webgpu") { Object.assign(plan, { contextGpuMaxFrames: Infinity, maxRows: 16384 }); return; }
-  if (4 * 64 * adm.BINS * adm.encWindowFrames(w) > maxBinding) plan.encoderOn = "cpu";
+  if (4 * 64 * audioic.BINS * audioic.encWindowFrames(w) > maxBinding) plan.encoderOn = "cpu";
   plan.contextGpuMaxFrames = Math.floor(Math.min(Math.sqrt((GPU_BUDGET - 0.3e9) / 128), Math.sqrt(maxBinding / 32)));
   let rows = 16384;
   while (rows > 1024 && 0.1e9 + 9e4 * rows > GPU_BUDGET) rows /= 2;
@@ -87,8 +89,8 @@ function planMemory() {
 
 function planText() {
   return `encoder windows of ${plan.encoderWindow} s` + (plan.encoderOn === "cpu" ? " on the CPU (slow)" : "") +
-    (backend === "webgpu" && plan.contextGpuMaxFrames < adm.MAX_FRAMES
-      ? `; context of files over ${(plan.contextGpuMaxFrames * adm.FRAME_SEC / 60).toFixed(1)} min on the CPU` : "");
+    (backend === "webgpu" && plan.contextGpuMaxFrames < audioic.MAX_FRAMES
+      ? `; context of files over ${(plan.contextGpuMaxFrames * audioic.FRAME_SEC / 60).toFixed(1)} min on the CPU` : "");
 }
 
 async function init() {
@@ -100,7 +102,7 @@ async function init() {
   status(`Loading the model (about 130 MB the first time; then cached)…`);
   await openCache();
   const t0 = performance.now();
-  runners = await adm.makeRunners(ort, loadModel, providers, (graph, size) =>
+  runners = await audioic.makeRunners(ort, loadModel, providers, (graph, size) =>
     graph === "encoder" ? plan.encoderOn : size <= plan.contextGpuMaxFrames ? "gpu" : "cpu");
   if (backend === "webgpu" && ort.env.webgpu.device) {
     ort.env.webgpu.device.lost.then((info) => {
@@ -122,12 +124,12 @@ async function init() {
 // null: as recorded). admcompute.py measures at the file's own rate, this page
 // after the browser's resampling (same value at 44.1 kHz).
 async function decode(file, lufs) {
-  const ctx = new OfflineAudioContext(1, 1, adm.SAMPLE_RATE);
+  const ctx = new OfflineAudioContext(1, 1, audioic.SAMPLE_RATE);
   const buf = await ctx.decodeAudioData(await file.arrayBuffer());
   const channels = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
   let loudness = null, gainDb = null, gain = 1;
   if (lufs !== null) {
-    loudness = adm.integratedLoudness(channels, buf.sampleRate);
+    loudness = audioic.integratedLoudness(channels, buf.sampleRate);
     if (!Number.isFinite(loudness)) throw new Error("the file is silent (loudness undefined)");
     gainDb = lufs - loudness;
     gain = Math.fround(10 ** (gainDb / 20));
@@ -241,8 +243,8 @@ async function analyseFile({ file, path }, row) {
     if (!log.settings) {
       log.started = new Date().toISOString();
       log.settings = { lufs: opts.lufs, loudness_standard: opts.lufs === null ? null : "ITU-R BS.1770-4", noise_levels: opts.levels, entropy: opts.entropy, mc_samples: opts.samples, entropy_estimator: "expected log N(z0)", seed: opts.seed,
-                       euler_steps: adm.STEPS, ic_runs: adm.RUNS, entropy_runs: 1,
-                       encoder_chunk_sec: +(adm.PA_CHUNK * adm.HOP / adm.SAMPLE_RATE).toFixed(3) };
+                       euler_steps: audioic.STEPS, ic_runs: audioic.RUNS, entropy_runs: 1,
+                       encoder_chunk_sec: +(audioic.PA_CHUNK * audioic.HOP / audioic.SAMPLE_RATE).toFixed(3) };
       log.gpu_budget_gb = GPU_BUDGET / 1e9;
       log.gpu_max_binding_gb = maxBinding === Infinity ? null : +(maxBinding / 1e9).toFixed(2);
       log.model_version = modelMeta.version || null;
@@ -253,14 +255,14 @@ async function analyseFile({ file, path }, row) {
     row.info.textContent = "Decoding…";
     const { x, duration, loudness, gainDb } = await decode(file, opts.lufs);
     if (loudness !== null) Object.assign(record, { loudness_lufs: +loudness.toFixed(3), gain_db: +gainDb.toFixed(3) });
-    if (duration > adm.MAX_SEC + 60) throw new Error(adm.tooLong(Math.round(duration / adm.FRAME_SEC)));   // clearly too long, even after trimming silence
+    if (duration > audioic.MAX_SEC + 60) throw new Error(audioic.tooLong(Math.round(duration / audioic.FRAME_SEC)));   // clearly too long, even after trimming silence
     // On a failure in the GPU (out of memory), retry with less memory: a
     // smaller encoder window, then the encoder on the CPU; the context on the
     // CPU and smaller entropy batches. The plan is kept for the next files.
     let res = null, stage = "";
     for (;;) {
       try {
-        res = await adm.analyse(runners, x, opts.levels, { ...opts, encoderWindow: plan.encoderWindow, maxRows: plan.maxRows }, (what, p) => {
+        res = await audioic.analyse(runners, x, opts.levels, { ...opts, encoderWindow: plan.encoderWindow, maxRows: plan.maxRows }, (what, p) => {
           stage = what; row.info.textContent = `${duration.toFixed(1)} s · ${what}…`; row.bar.value = p;
         });
         break;
@@ -290,7 +292,7 @@ async function analyseFile({ file, path }, row) {
     Object.assign(record, { duration_sec: +duration.toFixed(3), frames: res.frames, nan_head: res.head, nan_tail: res.tail,
                             seconds: +sec.toFixed(1), timing: res.timing, settings: opts });
     done.push({ csvPath, csv: res.csv });
-    const plotData = { title: path, frameSec: adm.FRAME_SEC, head: res.head, tail: res.tail, levels: opts.levels,
+    const plotData = { title: path, frameSec: audioic.FRAME_SEC, head: res.head, tail: res.tail, levels: opts.levels,
                        ics: res.ics, ents: res.ents };
     const btn = document.createElement("button");
     btn.textContent = "Plot";
@@ -311,7 +313,7 @@ async function analyseFile({ file, path }, row) {
     batch.errors++;
   }
   log.files.push(record);
-  if (outDir) await writeToFolder(outDir, "adm-web-log.json", logText()).catch(() => {});
+  if (outDir) await writeToFolder(outDir, "audioic-web-log.json", logText()).catch(() => {});
   batch.finished++;
   updateBatch();
 }
@@ -346,8 +348,8 @@ drop.addEventListener("drop", async (e) => {
 $("zipBtn").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(makeZip([...done.map((d) => ({ path: d.csvPath, text: d.csv })),
-                                        { path: "adm-web-log.json", text: logText() }]));
-  a.download = "adm-results.zip";
+                                        { path: "audioic-web-log.json", text: logText() }]));
+  a.download = "audioic-web-results.zip";
   a.click();
 });
 if ("showDirectoryPicker" in window) {
@@ -356,7 +358,7 @@ if ("showDirectoryPicker" in window) {
     try {
       outDir = await window.showDirectoryPicker({ mode: "readwrite" });
       for (const d of done) await writeToFolder(outDir, d.csvPath, d.csv);   // results so far
-      if (log.files.length) await writeToFolder(outDir, "adm-web-log.json", logText());
+      if (log.files.length) await writeToFolder(outDir, "audioic-web-log.json", logText());
       updateBatch();
     } catch (e) { if (e.name !== "AbortError") status("Could not use that folder: " + e.message, "bad"); }
   });

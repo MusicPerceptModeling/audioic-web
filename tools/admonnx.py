@@ -1,8 +1,8 @@
-"""Export the ADM (pa-audioic) to ONNX for the browser, and check the export.
+"""Export AudioIC (pa-audioic) to ONNX for the browser, and check the export.
 
 Usage (from the repository root):
-    python code/python/admonnx.py export --model-dir local/adm-models --out-dir local/adm-onnx
-    python code/python/admonnx.py check  --model-dir local/adm-models --out-dir local/adm-onnx AUDIO.wav
+    python code/python/admonnx.py export --model-dir local/adm-models --out-dir local/audioic-onnx
+    python code/python/admonnx.py check  --model-dir local/adm-models --out-dir local/audioic-onnx AUDIO.wav
 
 IC at noise level t, as pa-audioic computes it (ICCalcHelper.ic with the
 expected noise process; model time runs from 1 = clean to 0 = noise, so
@@ -29,14 +29,15 @@ mean of -log p over the samples.
 The Jacobian-vector products are written out explicitly (forward-mode), so the
 graph has only standard ONNX operators; `check` compares them with torch.func.
 The STFT representation, silence trimming, 60-s encoder chunks and the Euler
-loop are left to the caller (numpy here, JavaScript in code/web/adm.js);
+loop are left to the caller (numpy here, JavaScript in code/web/audioic.js);
 `check` runs this numpy version against pa-audioic on one audio file and saves
 pa-audioic's latents, Rademacher vectors and IC in OUT/test/ for
-code/web/test-adm.mjs.
+code/web/test-audioic.mjs.
 
 HISTORY
 2026-11-20: written (SG) (agent)
 2026-11-20: entropy; any number of trace vectors in mlpstep.onnx (SG) (agent)
+2026-12-07: model name AudioIC: writes audioic.json, default --out-dir local/audioic-onnx (SG) (agent)
 """
 
 import argparse
@@ -240,7 +241,7 @@ def export(helper, outDir):
 
 
 def writemeta(outDir):
-    """adm.json: settings and a version (hash of the graphs), which the page
+    """audioic.json: settings and a version (hash of the graphs), which the page
     uses to name its cache, so a new export replaces cached graphs."""
     import hashlib
 
@@ -250,7 +251,7 @@ def writemeta(outDir):
     meta = {"version": h.hexdigest()[:12], "frame_sec": FRAME_SEC, "sample_rate": SAMPLE_RATE, "hop": HOP,
             "win": WIN, "down": DOWN, "alpha": ALPHA, "beta": BETA, "euler_steps": EULER_STEPS,
             "ic_runs": IC_RUNS, "entropy_runs": ENTROPY_RUNS, "max_frames": 4600}
-    (outDir / "adm.json").write_text(json.dumps(meta, indent=2))
+    (outDir / "audioic.json").write_text(json.dumps(meta, indent=2))
 
 
 def check(helper, outDir, fname, levels=(0.0, 0.6), seed=0):
@@ -284,7 +285,7 @@ def check(helper, outDir, fname, levels=(0.0, 0.6), seed=0):
     icRef = helper.ic([head], [tail], [torch.from_numpy(latRef)], noise_levels=list(levels),
                       integration_params=IntegrationParams(n_runs=IC_RUNS, solver="euler",
                                                            solver_kwargs={"n_steps": EULER_STEPS}))[0]
-    # Test data for code/web/test-adm.mjs: pa-audioic's latents, Rademacher
+    # Test data for code/web/test-audioic.mjs: pa-audioic's latents, Rademacher
     # vectors and IC (float32/float64 little-endian), and the settings
     testDir = outDir / "test"
     testDir.mkdir(exist_ok=True)
@@ -326,7 +327,7 @@ def main():
     p.add_argument("command", choices=["export", "check"])
     p.add_argument("audio", nargs="?")
     p.add_argument("--model-dir", default="local/adm-models")
-    p.add_argument("--out-dir", default="local/adm-onnx")
+    p.add_argument("--out-dir", default="local/audioic-onnx")
     args = p.parse_args()
     helper = loadhelper(getweights(args.model_dir), "cpu")
     helper.model.eval()

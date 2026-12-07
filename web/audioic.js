@@ -1,7 +1,7 @@
-// IC of the ADM (pa-audioic, perceptually aligned rectified flow; Bjare et al.,
-// 2026) from audio, with the ONNX graphs of code/python/admonnx.py. Shared by
+// IC of AudioIC (pa-audioic: perceptually aligned AudioIC, a rectified flow; Bjare
+// et al., 2026) from audio, with the ONNX graphs of code/python/admonnx.py. Shared by
 // the page (index.html, onnxruntime-web on WebGPU) and the Node.js check
-// (test-adm.mjs). Mirrors admonnx.py's numpy reference, which reproduces
+// (test-audioic.mjs). Mirrors admonnx.py's numpy reference, which reproduces
 // pa-audioic's IC (r = 1.000000 on a Cheung et al. stimulus):
 //   audio (mono, 44.1 kHz) -> silence trimmed (librosa.effects.split, 60 dB)
 //   -> STFT representation (Music2Latent: Hann 2048, hop 512, beta |X|^alpha)
@@ -23,6 +23,7 @@
 // 2026-11-30: integrated loudness (BS.1770-4) for normalisation to -23 LUFS (SG) (agent)
 // 2026-12-02: encoder windows of 30, 15 or 7.5 s and estimates of peak memory, for GPUs with
 //             little memory (4-GB GPUs failed on 30-s windows); graphs on the GPU or the CPU (SG) (agent)
+// 2026-12-07: renamed adm.js -> audioic.js (model name AudioIC; SG) (agent)
 
 export const SAMPLE_RATE = 44100, HOP = 512, WIN = 2048, DOWN = 8, BINS = 1024;
 export const ALPHA = 0.65, BETA = 0.34;
