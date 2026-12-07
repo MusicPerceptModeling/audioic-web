@@ -3,9 +3,11 @@
 `encoder.onnx`, `context.onnx` and `mlpstep.onnx` are the weights of
 
 - **pa-audioic** (perceptually aligned AudioIC, an autoregressive rectified flow; `pa_rectflow.pt`):
-  Bjare, M. R., Cantisani, G., Pasini, M., Lattner, S., & Widmer, G. (2026). Perceptually aligning
-  representations of music via noise-augmented autoencoders. *European Signal Processing Conference
-  (EUSIPCO 2026)*. https://github.com/CPJKU/pa-audioic
+  Bjare, M. R., Cantisani, G., Pasini, M., Lattner, S., & Widmer, G. Perceptually aligning
+  representations of music via noise-augmented autoencoders. *NeurIPS 2025 Workshop on AI for Music
+  (AI4Music)*, 2025 (https://openreview.net/forum?id=rXUKO0ysUy), and *European Signal Processing
+  Conference (EUSIPCO 2026)*, 2026 (https://doi.org/10.48550/arXiv.2511.05350).
+  https://github.com/CPJKU/pa-audioic (its official implementation)
 - **pa-music2latent** (encoder; `music2latent.pt`), after Pasini, M., Lattner, S., & Fazekas, G.
   (2024). Music2Latent: Consistency autoencoders for latent audio compression. *ISMIR 2024*.
   https://github.com/CPJKU/pa-music2latent
