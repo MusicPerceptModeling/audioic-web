@@ -21,6 +21,8 @@
   2026-12-02: encoder window setting; text on GPU memory (SG) (agent)
   2026-12-03: encoder window options and tooltip in ascending order (SG) (agent)
   2026-12-07: model name AudioIC; site AudioIC-Web (MusicPerceptModeling/audioic-web), also in title and heading (SG) (agent)
+  2026-12-07: cites Bjare et al. (2025, NeurIPS Workshop AI4Music); privacy sentence in red; references with BibTeX
+              files (bib/) (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -33,6 +35,8 @@
   main { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; }
   h1 { font-size: 1.5rem; margin: 0 0 4px; }
   p.note { color: var(--muted); margin: 4px 0 14px; }
+  .privacy { color: var(--bad); font-weight: 600; }
+  footer ol.refs { margin: 4px 0; padding-left: 1.4em; } footer ol.refs li { margin: 4px 0; }
   #status { margin: 10px 0; } .ok { color: var(--ok); } .bad { color: var(--bad); }
   #drop { border: 2px dashed var(--line); border-radius: 10px; padding: 24px 16px; text-align: center;
           background: var(--drop); }
@@ -93,7 +97,7 @@
 <main>
   <h1>AudioIC-Web: musical surprise and uncertainty from audio</h1>
   <p class="note">Information content (IC, surprise) and entropy (uncertainty) of each 93-ms frame, from AudioIC, an audio-based autoregressive diffusion model
-    (Bjare et al., 2026). Everything is computed in this browser: your audio files are never uploaded.</p>
+    (<a href="https://openreview.net/forum?id=rXUKO0ysUy">Bjare et al., 2025</a>). <span class="privacy">Everything is computed in this browser: your audio files are never uploaded.</span></p>
   <div id="status">Starting…</div>
   <div class="settings">
     <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as audioic_compute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
@@ -124,8 +128,8 @@
   <footer class="note">
     <p><strong>Privacy.</strong> Your audio is decoded and analysed on your own computer and is never uploaded.
       The page downloads only the ONNX Runtime library (jsDelivr) and the model files (this site).</p>
-    <p><strong>Model.</strong> AudioIC, perceptually aligned (pa-audioic; Bjare, Cantisani, Pasini,
-      Lattner &amp; Widmer, 2026, EUSIPCO), an autoregressive rectified flow on Music2Latent latents (pa-music2latent; Pasini, Lattner &amp; Fazekas, 2024,
+    <p><strong>Model.</strong> AudioIC, perceptually aligned (pa-audioic; <a href="https://openreview.net/forum?id=rXUKO0ysUy">Bjare, Cantisani, Pasini,
+      Lattner &amp; Widmer, 2025, NeurIPS Workshop AI4Music</a>), an autoregressive rectified flow on Music2Latent latents (pa-music2latent; Pasini, Lattner &amp; Fazekas, 2024,
       ISMIR), from the Institute of Computational Perception, Johannes Kepler University Linz
       (<a href="https://github.com/CPJKU/pa-audioic">github.com/CPJKU/pa-audioic</a>). The weights are licensed under
       <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>; for this page they were converted to ONNX
@@ -142,6 +146,16 @@
       analysed. IC depends strongly on how much music precedes a frame, so cutting a longer piece into separate excerpts
       gives each excerpt its own start, with higher IC at the beginning.</p>
     <p><strong>Source.</strong> <a href="https://github.com/MusicPerceptModeling/audioic-web">github.com/MusicPerceptModeling/audioic-web</a></p>
+    <p><strong>References.</strong></p>
+    <ol class="refs">
+      <li>Bjare, M. R., Cantisani, G., Pasini, M., Lattner, S., &amp; Widmer, G. (2025). Perceptually Aligning Representations of Music via Noise-Augmented Autoencoders.
+        <em>NeurIPS 2025 Workshop on AI for Music (AI4Music)</em>. <a href="https://openreview.net/forum?id=rXUKO0ysUy">https://openreview.net/forum?id=rXUKO0ysUy</a>
+        [<a href="bib/bjare2025ai4music.bib" download>BibTeX</a>]</li>
+      <li>Pasini, M., Lattner, S., &amp; Fazekas, G. (2024). Music2Latent: Consistency autoencoders for latent audio
+        compression. <em>Proceedings of the 25th International Society for Music Information Retrieval Conference
+        (ISMIR 2024)</em>. <a href="https://doi.org/10.5281/zenodo.14877288">https://doi.org/10.5281/zenodo.14877288</a>
+        [<a href="bib/pasini2024ismir.bib" download>BibTeX</a>]</li>
+    </ol>
   </footer>
 </main>
 <script type="module" src="app.js"></script>
