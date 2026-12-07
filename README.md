@@ -8,7 +8,7 @@ This is a WebGPU implementation of AudioIC, an autoregressive diffusion model, t
 
 ## Differences from the [PyTorch implementation](https://github.com/CPJKU/pa-audioic)
 - Loudness equalisation to -23 LUFS before encoding
-- Music2Latent encoder context is 30 s instead of 60 s
+- Music2Latent encoder windows are 15 s by default (7.5 or 30 s in the settings) instead of 60 s, so that the page needs at most about 2 GB of GPU memory
 - Entropy is computed as follows:
 
 1. The log density of the diffusion path:

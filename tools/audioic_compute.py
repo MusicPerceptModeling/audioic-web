@@ -1,13 +1,13 @@
-"""Compute frame-wise IC and entropy of audio files with the ADM (pa-audioic).
+"""Compute frame-wise IC and entropy of audio files with AudioIC (pa-audioic).
 
 Usage:
-    python admcompute.py --out-dir OUT [--list FILES.txt] [FILE ...]
+    python audioic_compute.py --out-dir OUT [--list FILES.txt] [FILE ...]
 
 Each audio file gives OUT/<stem>.csv with the columns
     Frame, Time, IC_<t>, Entropy_<t>   (one IC and one entropy column per t)
-and the run gives OUT/admcompute_<timestamp>.json (versions, settings, files).
+and the run gives OUT/audioic_compute_<timestamp>.json (versions, settings, files).
 
-Model: the perceptually aligned rectified flow of Bjare et al. (2026, EUSIPCO),
+Model: perceptually aligned AudioIC, a rectified flow (Bjare et al., 2026, EUSIPCO),
 pa-audioic branch `entropy` (github.com/CPJKU/pa-audioic, c74dbe9), weights
 from Hugging Face CPJKU/pa-audioic at a fixed revision (checked by SHA-256).
 
@@ -57,6 +57,9 @@ HISTORY
             32 Monte Carlo samples by default again (SG) (agent)
 2026-11-29: loudness normalisation to -23 LUFS by default (ITU-R BS.1770-4;
             --lufs, --no-lufs) (SG) (agent)
+2026-12-07: renamed admcompute.py -> audioic_compute.py (model name AudioIC);
+            log audioic_compute_<timestamp>.json; weights in ~/.cache/audioic-models
+            (or the old ~/.cache/adm-models if only that exists) (SG) (agent)
 """
 
 import argparse
@@ -86,12 +89,18 @@ HF_SHA256 = {
 }
 
 
+def defaultmodeldir():
+    """~/.cache/audioic-models, or the old ~/.cache/adm-models if only that exists."""
+    new, old = Path.home() / ".cache" / "audioic-models", Path.home() / ".cache" / "adm-models"
+    return str(old if old.exists() and not new.exists() else new)
+
+
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("files", nargs="*", help="audio files")
     p.add_argument("--list", help="text file with one audio path per line")
     p.add_argument("--out-dir", required=True)
-    p.add_argument("--model-dir", default=str(Path.home() / ".cache" / "adm-models"),
+    p.add_argument("--model-dir", default=defaultmodeldir(),
                    help="where the pinned weights are downloaded and kept")
     p.add_argument("--noise-levels", type=float, nargs="+", default=[0.0, 0.6])
     p.add_argument("--mc-samples", type=int, default=32, help="Monte Carlo samples for entropy (MEX: 32)")
@@ -270,7 +279,7 @@ def main():
         "device_name": torch.cuda.get_device_name() if args.device.startswith("cuda") else args.device,
         "files": [],
     }
-    logName = outDir / f"admcompute_{datetime.now():%Y%m%d-%H%M%S}.json"
+    logName = outDir / f"audioic_compute_{datetime.now():%Y%m%d-%H%M%S}.json"
 
     for i, fname in enumerate(fnames, 1):
         csvName = outDir / f"{Path(fname).stem}.csv"

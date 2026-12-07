@@ -15,7 +15,7 @@
 // 2026-11-21: plot of IC and entropy per file (plot.js) (SG) (agent)
 // 2026-11-22: early length check (SG) (agent)
 // 2026-11-23: entropy estimator in the log (agent)
-// 2026-11-30: loudness normalisation to -23 LUFS by default, as admcompute.py (SG) (agent)
+// 2026-11-30: loudness normalisation to -23 LUFS by default, as audioic_compute.py (SG) (agent)
 // 2026-12-02: at most 2 GB of GPU memory (a 4-GB GPU failed while encoding a 6-min file;
 //             SG): encoder windows of 15 s (30 or 7.5 s in the settings), the context of
 //             files over 5.6 min on the CPU; after a failure the file is retried with less
@@ -46,7 +46,7 @@ function status(text, cls = "") { $("status").textContent = text; $("status").cl
 
 // ---- Model -------------------------------------------------------------------
 // The graphs are cached in the browser under the version in audioic.json (a hash of
-// the graphs, written by admonnx.py export); older versions are deleted.
+// the graphs, written by audioic_onnx.py export); older versions are deleted.
 let cacheName = null;
 async function openCache() {
   try {
@@ -121,7 +121,7 @@ async function init() {
 // ---- Input -------------------------------------------------------------------
 // Decode to mono float32 at 44.1 kHz (the browser resamples other rates),
 // scaled to `lufs` (integrated loudness of the channels before the mono mix;
-// null: as recorded). admcompute.py measures at the file's own rate, this page
+// null: as recorded). audioic_compute.py measures at the file's own rate, this page
 // after the browser's resampling (same value at 44.1 kHz).
 async function decode(file, lufs) {
   const ctx = new OfflineAudioContext(1, 1, audioic.SAMPLE_RATE);

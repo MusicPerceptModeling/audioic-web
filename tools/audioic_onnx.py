@@ -1,8 +1,8 @@
 """Export AudioIC (pa-audioic) to ONNX for the browser, and check the export.
 
 Usage (from the repository root):
-    python code/python/admonnx.py export --model-dir local/adm-models --out-dir local/audioic-onnx
-    python code/python/admonnx.py check  --model-dir local/adm-models --out-dir local/audioic-onnx AUDIO.wav
+    python code/python/audioic_onnx.py export --model-dir local/audioic-models --out-dir local/audioic-onnx
+    python code/python/audioic_onnx.py check  --model-dir local/audioic-models --out-dir local/audioic-onnx AUDIO.wav
 
 IC at noise level t, as pa-audioic computes it (ICCalcHelper.ic with the
 expected noise process; model time runs from 1 = clean to 0 = noise, so
@@ -38,6 +38,7 @@ HISTORY
 2026-11-20: written (SG) (agent)
 2026-11-20: entropy; any number of trace vectors in mlpstep.onnx (SG) (agent)
 2026-12-07: model name AudioIC: writes audioic.json, default --out-dir local/audioic-onnx (SG) (agent)
+2026-12-07: renamed admonnx.py -> audioic_onnx.py; default --model-dir local/audioic-models (SG) (agent)
 """
 
 import argparse
@@ -50,7 +51,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
-from admcompute import (ENTROPY_RUNS, EULER_STEPS, FRAME_SEC, IC_RUNS, SAMPLE_RATE, getweights,  # noqa: E402
+from audioic_compute import (ENTROPY_RUNS, EULER_STEPS, FRAME_SEC, IC_RUNS, SAMPLE_RATE, getweights,  # noqa: E402
                         loadhelper, readaudio)
 
 HOP = 512                  # Music2Latent STFT hop (hparams.hop)
@@ -60,7 +61,7 @@ ALPHA, BETA = 0.65, 0.34   # normalize_complex
 SIGMA_RESCALE = 0.06
 CHUNK = (int(SAMPLE_RATE * 60 / HOP) // DOWN) * DOWN   # max_sample_length of encode_audio_inference
 LN_EPS = 1e-5
-ENT_FRAMES, ENT_SAMPLES = 200, 32   # entropy check: first frames of the test file; Monte Carlo samples (admcompute)
+ENT_FRAMES, ENT_SAMPLES = 200, 32   # entropy check: first frames of the test file; Monte Carlo samples (audioic_compute)
 
 
 # ---- numpy reference of the browser's preprocessing --------------------------
@@ -326,7 +327,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("command", choices=["export", "check"])
     p.add_argument("audio", nargs="?")
-    p.add_argument("--model-dir", default="local/adm-models")
+    p.add_argument("--model-dir", default="local/audioic-models")
     p.add_argument("--out-dir", default="local/audioic-onnx")
     args = p.parse_args()
     helper = loadhelper(getweights(args.model_dir), "cpu")

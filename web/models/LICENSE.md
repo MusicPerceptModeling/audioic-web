@@ -15,7 +15,7 @@ Creative Commons Attribution-NonCommercial 4.0 International licence (CC BY-NC 4
 https://creativecommons.org/licenses/by-nc/4.0/). Source: Hugging Face CPJKU/pa-audioic, revision
 917beb5fe491cb2af0414db7d4b2cf425e5deeb6.
 
-**Changes:** converted to ONNX with `tools/admonnx.py` (the weights are unchanged). `mlpstep.onnx`
+**Changes:** converted to ONNX with `tools/audioic_onnx.py` (the weights are unchanged). `mlpstep.onnx`
 evaluates the diffusion MLP together with Jacobian-vector products for the Skilling-Hutchinson trace
 estimate (forward mode, written out explicitly). The Music2Latent STFT representation, the Euler
 integration and the Monte Carlo sampling are done in `audioic.js`.

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
-<title>Musical Surprise Calculator</title>
+<title>AudioIC-Web: Musical Surprise Calculator</title>
 <!--
   AudioIC-Web: IC of AudioIC (pa-audioic) for audio files, computed in the browser
-  (app.js, audioic.js; ONNX graphs from code/python/admonnx.py), read from
+  (app.js, audioic.js; ONNX graphs from code/python/audioic_onnx.py), read from
   models/ next to the page (locally a link to local/audioic-onnx; ?models=URL to
   override). Locally: serve the repository root (`python3 -m http.server`) and
   open http://localhost:8000/code/web/index.html. Published with GitHub Pages
@@ -20,7 +20,7 @@
   2026-11-21: plot (plot.js) (SG) (agent)
   2026-12-02: encoder window setting; text on GPU memory (SG) (agent)
   2026-12-03: encoder window options and tooltip in ascending order (SG) (agent)
-  2026-12-07: model name AudioIC; site AudioIC-Web (MusicPerceptModeling/audioic-web) (SG) (agent)
+  2026-12-07: model name AudioIC; site AudioIC-Web (MusicPerceptModeling/audioic-web), also in title and heading (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -91,12 +91,12 @@
 </head>
 <body>
 <main>
-  <h1>Musical surprise and uncertainty from audio</h1>
+  <h1>AudioIC-Web: musical surprise and uncertainty from audio</h1>
   <p class="note">Information content (IC, surprise) and entropy (uncertainty) of each 93-ms frame, from AudioIC, an audio-based autoregressive diffusion model
     (Bjare et al., 2026). Everything is computed in this browser: your audio files are never uploaded.</p>
   <div id="status">Starting…</div>
   <div class="settings">
-    <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as admcompute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
+    <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as audioic_compute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
     <label>Noise levels <input id="levels" type="text" value="0.6" title="Comma-separated, in [0, 1); 0.6 as in the paper"></label>
     <label><input id="entropy" type="checkbox" checked> Entropy</label>
     <label>Samples <input id="samples" type="number" value="32" min="1" title="Monte Carlo samples per frame for entropy (32 as in the paper; more are slower but less noisy)"></label>
@@ -117,7 +117,7 @@
     <tbody id="results"></tbody>
   </table></div>
   <div id="plot"></div>
-  <p class="note">CSV columns as <code>admcompute.py</code>: Frame, Time (s, start of the frame), IC_&lt;t&gt; and Entropy_&lt;t&gt; (nats) for each noise level t;
+  <p class="note">CSV columns as <code>audioic_compute.py</code>: Frame, Time (s, start of the frame), IC_&lt;t&gt; and Entropy_&lt;t&gt; (nats) for each noise level t;
     leading and trailing silence (60 dB) is NaN. Folders are searched recursively; the ZIP and the output folder keep their structure and add
     <code>audioic-web-log.json</code> (settings, model version, frames, time, measured loudness and gain per file). Up to about 7 min per file. Entropy takes most of the time (32 Monte Carlo samples, with a variance reduction: frame-wise values repeat with r ≈ .97–.99 at t = 0.6);
     for entropy, noise levels must be multiples of 0.01.</p>

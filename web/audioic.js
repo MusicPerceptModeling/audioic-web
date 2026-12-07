@@ -1,7 +1,7 @@
 // IC of AudioIC (pa-audioic: perceptually aligned AudioIC, a rectified flow; Bjare
-// et al., 2026) from audio, with the ONNX graphs of code/python/admonnx.py. Shared by
+// et al., 2026) from audio, with the ONNX graphs of code/python/audioic_onnx.py. Shared by
 // the page (index.html, onnxruntime-web on WebGPU) and the Node.js check
-// (test-audioic.mjs). Mirrors admonnx.py's numpy reference, which reproduces
+// (test-audioic.mjs). Mirrors audioic_onnx.py's numpy reference, which reproduces
 // pa-audioic's IC (r = 1.000000 on a Cheung et al. stimulus):
 //   audio (mono, 44.1 kHz) -> silence trimmed (librosa.effects.split, 60 dB)
 //   -> STFT representation (Music2Latent: Hann 2048, hop 512, beta |X|^alpha)
@@ -10,7 +10,7 @@
 //   diffusion MLP with a 4-vector Skilling-Hutchinson trace estimate
 //   -> IC = -(log N(x(0); 0, I) + integral of the trace), frames 2..T.
 // Entropy: Monte Carlo samples integrated forward (computeEntropy), with
-// -log N(z0) replaced by its expectation (variance reduction; admcompute.py).
+// -log N(z0) replaced by its expectation (variance reduction; audioic_compute.py).
 // The random numbers come from a seeded generator, so values differ from
 // pa-audioic's (torch's generator) by the estimators' noise only.
 //
@@ -56,7 +56,7 @@ export function trimBounds(x, topDb = 60, frameLength = 2048, hopLength = 512) {
   return [Math.min(first * hopLength, x.length), Math.min((last + 1) * hopLength, x.length)];
 }
 
-// ---- Loudness (ITU-R BS.1770-4, as admcompute.py) --------------------------
+// ---- Loudness (ITU-R BS.1770-4, as audioic_compute.py) --------------------------
 // K-weighting as two biquads from the analogue prototypes of De Man (2014),
 // bilinear transform; 400-ms blocks with 75% overlap; absolute gate -70 LUFS,
 // relative gate -10 LU; channels weighted 1. Returns [[b, a], [b, a]].
@@ -310,7 +310,7 @@ export async function computeEntropy(runContext, runMlp, lat, T, levels, M, z0, 
   return H;
 }
 
-// ---- CSV as admcompute.py: Frame, Time, IC_<t>, Entropy_<t>; NaN rows for the trimmed silence
+// ---- CSV as audioic_compute.py: Frame, Time, IC_<t>, Entropy_<t>; NaN rows for the trimmed silence
 export function toCSV(levels, ics, ents, head, tail) {
   const name = (t) => (Number.isInteger(t) ? t.toFixed(1) : String(t));
   const cols = ics.concat(ents || []), N = cols[0].length;
