@@ -25,7 +25,7 @@
               files (bib/) (SG) (agent)
   2026-12-07: pa-audioic cited with both venues of its paper (NeurIPS 2025 AI4Music, EUSIPCO 2026), as its README (SG) (agent)
   2026-12-07: reference titles in APA sentence case (SG) (agent)
-  2026-12-08: one noise level, chosen from 0.0 to 0.9 in steps of 0.1 (SG) (agent)
+  2026-12-08: one noise level, a number field in steps of 0.01 from 0 to 0.99 (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -104,8 +104,7 @@
   <div id="status">Starting…</div>
   <div class="settings">
     <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as audioic_compute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
-    <label title="Noise level t of the analysis (0 = clean, 1 = pure noise); 0.6 as in the paper">Noise level <select id="levels">
-      <option value="0.0">0.0</option><option value="0.1">0.1</option><option value="0.2">0.2</option><option value="0.3">0.3</option><option value="0.4">0.4</option><option value="0.5">0.5</option><option value="0.6" selected>0.6</option><option value="0.7">0.7</option><option value="0.8">0.8</option><option value="0.9">0.9</option></select></label>
+    <label title="Noise level t of the analysis, a multiple of 0.01 from 0 to 0.99 (0 = clean, 1 = pure noise); 0.6 as in the paper">Noise level <input id="levels" type="number" value="0.6" min="0" max="0.99" step="0.01"></label>
     <label><input id="entropy" type="checkbox" checked> Entropy</label>
     <label>Samples <input id="samples" type="number" value="32" min="1" title="Monte Carlo samples per frame for entropy (32 as in the paper; more are slower but less noisy)"></label>
     <label>Seed <input id="seed" type="number" value="0" min="0" title="For the random numbers of the estimators"></label>

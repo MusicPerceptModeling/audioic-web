@@ -22,7 +22,7 @@
 //             memory (SG) (agent)
 // 2026-12-07: names after the model, AudioIC: audioic.js, audioic.json, cache audioic-onnx-*
 //             (old adm-onnx-* caches deleted), audioic-web-log.json, audioic-web-results.zip (SG) (agent)
-// 2026-12-08: one noise level, from a menu (0.0 to 0.9 in steps of 0.1) (SG) (agent)
+// 2026-12-08: one noise level, a multiple of 0.01 from 0 to 0.99 (SG) (agent)
 
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 import * as audioic from "./audioic.js";
@@ -162,9 +162,14 @@ async function filesFromDrop(dataTransfer) {
   return out;
 }
 
-// One noise level, from the menu (0.0 to 0.9 in steps of 0.1); kept as a list for audioic.analyse
+// One noise level, a multiple of 0.01 in [0, 0.99] (t = 1 is pure noise: the same value for every
+// frame); rounded to two decimals so that the CSV column reads IC_0.6, not IC_0.6000000000000001.
+// Kept as a list for audioic.analyse.
 function parseLevels() {
-  return [Number($("levels").value)];
+  const v = Number($("levels").value), t = Math.round(v * 100) / 100;
+  if ($("levels").value.trim() === "" || !Number.isFinite(v) || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 || t < 0 || t > 0.99)
+    throw new Error("the noise level must be a multiple of 0.01 from 0 to 0.99");
+  return [t];
 }
 
 function parseLufs() {
