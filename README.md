@@ -1,6 +1,6 @@
 # AudioIC-Web: musical surprise and uncertainty estimation using AudioIC in the web browser
 
-This is a WebGPU implementation of AudioIC, an autoregressive diffusion model, to compute information content (IC, surprise) and entropy (uncertainty) directly from music audio files ([Bjare et al., 2025, NeurIPS Workshop AI4Music](https://openreview.net/forum?id=rXUKO0ysUy); perceptually aligned AudioIC: <https://github.com/CPJKU/pa-audioic>).
+This is a WebGPU implementation of AudioIC, an autoregressive diffusion model, to compute information content (IC, surprise) and entropy (uncertainty) directly from music audio files ([Bjare et al., 2025, NeurIPS](https://openreview.net/forum?id=rXUKO0ysUy); perceptually aligned AudioIC: <https://github.com/CPJKU/pa-audioic>).
 
 **No audio file is uploaded!** There is no backend server. Everything runs within your browser.
 
@@ -33,4 +33,4 @@ H_t ≈ (D/2)(1 + log 2π) + Exp[ ∫ tr(∂v/∂x) dτ ]
 ## Related publications
 - [Bjare et al., 2026, ISMIR](https://doi.org/10.48550/arXiv.2611.01843)
 - [Bjare et al., 2025, ISMIR](https://doi.org/10.48550/arXiv.2508.05306)
-- [Bjare et al., 2025, NeurIPS Workshop AI4Music](https://openreview.net/forum?id=rXUKO0ysUy)
+- [Bjare et al., 2025, NeurIPS](https://openreview.net/forum?id=rXUKO0ysUy)

@@ -25,6 +25,7 @@
               files (bib/) (SG) (agent)
   2026-12-07: pa-audioic cited with both venues of its paper (NeurIPS 2025 AI4Music, EUSIPCO 2026), as its README (SG) (agent)
   2026-12-07: reference titles in APA sentence case (SG) (agent)
+  2026-12-08: one noise level, chosen from 0.0 to 0.9 in steps of 0.1 (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -103,7 +104,8 @@
   <div id="status">Starting…</div>
   <div class="settings">
     <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as audioic_compute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
-    <label>Noise levels <input id="levels" type="text" value="0.6" title="Comma-separated, in [0, 1); 0.6 as in the paper"></label>
+    <label title="Noise level t of the analysis (0 = clean, 1 = pure noise); 0.6 as in the paper">Noise level <select id="levels">
+      <option value="0.0">0.0</option><option value="0.1">0.1</option><option value="0.2">0.2</option><option value="0.3">0.3</option><option value="0.4">0.4</option><option value="0.5">0.5</option><option value="0.6" selected>0.6</option><option value="0.7">0.7</option><option value="0.8">0.8</option><option value="0.9">0.9</option></select></label>
     <label><input id="entropy" type="checkbox" checked> Entropy</label>
     <label>Samples <input id="samples" type="number" value="32" min="1" title="Monte Carlo samples per frame for entropy (32 as in the paper; more are slower but less noisy)"></label>
     <label>Seed <input id="seed" type="number" value="0" min="0" title="For the random numbers of the estimators"></label>
@@ -123,10 +125,9 @@
     <tbody id="results"></tbody>
   </table></div>
   <div id="plot"></div>
-  <p class="note">CSV columns as <code>audioic_compute.py</code>: Frame, Time (s, start of the frame), IC_&lt;t&gt; and Entropy_&lt;t&gt; (nats) for each noise level t;
+  <p class="note">CSV columns as <code>audioic_compute.py</code>: Frame, Time (s, start of the frame), IC_&lt;t&gt; and Entropy_&lt;t&gt; (nats) at the chosen noise level t;
     leading and trailing silence (60 dB) is NaN. Folders are searched recursively; the ZIP and the output folder keep their structure and add
-    <code>audioic-web-log.json</code> (settings, model version, frames, time, measured loudness and gain per file). Up to about 7 min per file. Entropy takes most of the time (32 Monte Carlo samples, with a variance reduction: frame-wise values repeat with r ≈ .97–.99 at t = 0.6);
-    for entropy, noise levels must be multiples of 0.01.</p>
+    <code>audioic-web-log.json</code> (settings, model version, frames, time, measured loudness and gain per file). Up to about 7 min per file. Entropy takes most of the time (32 Monte Carlo samples, with a variance reduction: frame-wise values repeat with r ≈ .97–.99 at t = 0.6).</p>
   <footer class="note">
     <p><strong>Privacy.</strong> Your audio is decoded and analysed on your own computer and is never uploaded.
       The page downloads only the ONNX Runtime library (jsDelivr) and the model files (this site).</p>

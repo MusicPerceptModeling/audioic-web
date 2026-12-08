@@ -1,12 +1,14 @@
 // Plot of IC and entropy over time for one file: two stacked panels (IC;
 // entropy if computed) on a shared time axis, one line per noise level
 // (categorical slots of the reference palette, validated on this page's light
-// and dark surfaces), a crosshair that snaps to the nearest frame in both
+// and dark surfaces; with one noise level, colour by measure instead: IC
+// blue, entropy green), a crosshair that snaps to the nearest frame in both
 // panels, and a tooltip with every value at that time. NaN frames (trimmed
 // silence) leave gaps. Plain SVG, no library.
 //
 // HISTORY
 // 2026-11-21: written (SG) (agent)
+// 2026-12-08: one noise level: IC blue, entropy green (SG) (agent)
 
 const NS = "http://www.w3.org/2000/svg";
 const W = 860, PANEL_H = 170, M = { left: 52, right: 64, top: 22, bottom: 8 }, AXIS_H = 34;
@@ -32,6 +34,8 @@ const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.round(s %
 export function renderPlot(container, data) {
   const { frameSec, head, levels, ics, ents } = data;
   const panels = [{ name: "IC", unit: "nats", series: ics }];
+  // Colour of panel i, level k: by level if there are several, else by measure (slot 1 blue, slot 3 green)
+  const color = (i, k) => `var(--series-${levels.length > 1 ? k + 1 : i === 0 ? 1 : 3})`;
   if (ents) panels.push({ name: "Entropy", unit: "nats", series: ents });
   const N = ics[0].length, nRows = head + N + (data.tail || 0);
   const time = (j) => (head + j + 1) * frameSec;            // Time of IC value j (as the CSV)
@@ -88,7 +92,7 @@ export function renderPlot(container, data) {
         d += `${pen ? "L" : "M"}${x(time(j)).toFixed(1)},${y(s[j]).toFixed(1)}`;
         pen = true;
       }
-      el("path", { d, class: "line", stroke: `var(--series-${k + 1})` }, svg);
+      el("path", { d, class: "line", stroke: color(i, k) }, svg);
       let j = s.length - 1;
       while (j > 0 && !Number.isFinite(s[j])) j--;
       if (Number.isFinite(s[j])) ends.push({ k, x: x(time(j)) + 6, y: y(s[j]) + 4 });
@@ -112,7 +116,7 @@ export function renderPlot(container, data) {
 
   // Crosshair and tooltip, snapping to the nearest frame
   const hair = el("line", { y1: geo[0].top, y2: geo.at(-1).bottom, class: "hair", visibility: "hidden" }, svg);
-  const dots = panels.map((p, i) => p.series.map((_, k) => el("circle", { r: 4, class: "dot", fill: `var(--series-${k + 1})`, visibility: "hidden" }, svg)));
+  const dots = panels.map((p, i) => p.series.map((_, k) => el("circle", { r: 4, class: "dot", fill: color(i, k), visibility: "hidden" }, svg)));
   const tip = document.createElement("div");
   tip.className = "tip";
   tip.hidden = true;
@@ -134,7 +138,7 @@ export function renderPlot(container, data) {
       dot.setAttribute("visibility", ok ? "visible" : "hidden");
       if (ok) { dot.setAttribute("cx", xp); dot.setAttribute("cy", geo[i].y(s[j])); }
       const row = document.createElement("div"), key = document.createElement("span"), val = document.createElement("strong");
-      key.className = "lkey"; key.style.background = `var(--series-${k + 1})`;
+      key.className = "lkey"; key.style.background = color(i, k);
       val.textContent = ok ? s[j].toFixed(2) : "–";
       row.append(key, val, document.createTextNode(` ${p.name}${levels.length > 1 ? `, t = ${levels[k]}` : ""}`));
       tip.append(row);

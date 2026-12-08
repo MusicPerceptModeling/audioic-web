@@ -22,6 +22,7 @@
 //             memory (SG) (agent)
 // 2026-12-07: names after the model, AudioIC: audioic.js, audioic.json, cache audioic-onnx-*
 //             (old adm-onnx-* caches deleted), audioic-web-log.json, audioic-web-results.zip (SG) (agent)
+// 2026-12-08: one noise level, from a menu (0.0 to 0.9 in steps of 0.1) (SG) (agent)
 
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 import * as audioic from "./audioic.js";
@@ -161,10 +162,9 @@ async function filesFromDrop(dataTransfer) {
   return out;
 }
 
+// One noise level, from the menu (0.0 to 0.9 in steps of 0.1); kept as a list for audioic.analyse
 function parseLevels() {
-  const levels = $("levels").value.split(/[,\s]+/).filter(Boolean).map(Number);
-  if (!levels.length || levels.some((t) => !(t >= 0 && t < 1))) throw new Error("noise levels must be numbers in [0, 1)");
-  return levels;
+  return [Number($("levels").value)];
 }
 
 function parseLufs() {
