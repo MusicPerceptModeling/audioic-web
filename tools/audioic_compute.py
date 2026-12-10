@@ -38,6 +38,25 @@ expected value, same draws). Frame-wise reliability with 32 samples at t = 0.6
 rose from .39-.83 to .97-.996 over ten test files (local/entvar/, 2026-11-23).
 --plain-entropy gives pa-audioic's (and MEX's) estimator.
 
+Noised IC (--noised-ic K; off by default): pa-audioic's IC at t > 0 is
+-log p_t at one point, the expected noised sequence (1 - t) x0 (noise set to
+its mean, 0), with that scaled sequence also as the context. Entropy at t is
+the mean of -log p_t over the model's own noisy predictions, given the clean
+context. The two are not on one scale: at t = 0.6, IC is about 27 nats below
+entropy on average (Study 1, 2026-12-08), because the expected point lies at
+the centre of the noise kernel, not in its typical set (about D/2 = 32 nats
+more probable). With K > 0, NoisedIC_<t> (for each t > 0) is the mean over K
+draws eps ~ N(0, I) of -log p_t((1 - t) x0 + t eps | clean context), the
+frame's own noised IC, which is the counterpart of entropy at t: its mean
+over frames exceeds mean entropy by the model's average excess surprise.
+At t = 0 it equals IC_0.0, so no column is written. Skilling-Hutchinson runs
+as for entropy (1 per draw); the cost is about that of entropy with K samples.
+Variance reduction: each draw's -log p_t is reduced by |eps|^2/2 - D/2,
+which has mean 0 (same expected value). Tests (2026-12-08, Cheung stim01,
+CPU, K = 32): frame-wise reliability across seeds .71 without, .96 with it;
+mean NoisedIC_0.6 - Entropy_0.6 = -0.04 nats (IC_0.6: -26.8); at t = 0.01
+NoisedIC tracks IC_0.0 (r = .97).
+
 Loudness (--lufs L, default -23; --no-lufs to switch it off): each file is
 scaled to an integrated loudness of L LUFS
 (ITU-R BS.1770-4: K-weighting, 400-ms blocks with 75% overlap, absolute gate
@@ -60,6 +79,7 @@ HISTORY
 2026-12-07: renamed admcompute.py -> audioic_compute.py (model name AudioIC);
             log audioic_compute_<timestamp>.json; weights in ~/.cache/audioic-models
             (or the old ~/.cache/adm-models if only that exists) (SG) (agent)
+2026-12-08: --noised-ic K: NoisedIC_<t> columns, IC on entropy's scale (SG) (agent)
 """
 
 import argparse
@@ -106,6 +126,9 @@ def parse_args():
     p.add_argument("--mc-samples", type=int, default=32, help="Monte Carlo samples for entropy (MEX: 32)")
     p.add_argument("--plain-entropy", action="store_true",
                    help="pa-audioic's estimator, without the variance reduction (as MEX)")
+    p.add_argument("--noised-ic", type=int, default=0, metavar="K",
+                   help="also write NoisedIC_<t> for t > 0: mean IC of K noised copies of each frame, "
+                        "given the clean context (on entropy's scale; default 0 = off)")
     p.add_argument("--lufs", type=float, default=-23.0,
                    help="scale each file to this integrated loudness (LUFS, ITU-R BS.1770-4; default %(default)s)")
     p.add_argument("--no-lufs", dest="lufs", action="store_const", const=None,
@@ -173,6 +196,40 @@ def expectedbaselogprob(ode):
         yield
     finally:
         del ode.latent_cond  # back to the class method
+
+
+@torch.no_grad()
+def noisedic(model, latents, levels, nDraws, params, controlVariate=True, chunkSize=196608):
+    """-log p_t of noised copies of each frame given the clean context, averaged
+    over nDraws noise draws: array (len(levels), frames - 1), like pa-audioic's
+    IC before NaN padding. Mirrors RectFlowsTransformerModel.ll_new, except that
+    the context comes from the clean latents and the targets are noised."""
+    from pa_audioic.diffusion import LikelihoodSolver
+
+    x = latents[None].to(next(model.parameters()).device)       # (1, T, D)
+    mask = torch.ones(x.shape[:2], dtype=torch.bool, device=x.device)
+    context = model.backbone(x, mask=mask)[:, :-1].detach()     # clean context, as in pred_new
+    targets = x[:, 1:]
+    nFrames, dims = targets.shape[1:]
+    context = context.expand(nDraws, *context.shape[1:])
+    solver = LikelihoodSolver(ode=model.ode, d=dims, chunk_size=chunkSize, num_positional_args=1)
+    out = []
+    for level in levels:
+        tUnnoised = 1.0 - level                                  # pa-audioic's rectified-flow time
+        eps = torch.randn(nDraws, nFrames, dims, device=x.device)
+        times = torch.full((nDraws, nFrames), tUnnoised, device=x.device)
+        noised = model.ode.noise_data(targets.expand(nDraws, -1, -1), eps, times)
+        shNoise = solver.skilling_hutchinson_noise(params.n_runs, noised.shape[:-1], "rademacher",
+                                                   generator=model.generator)
+        logp, _, _ = solver.diffusion_logp(
+            x_init=noised.cpu(), t_unnoised=tUnnoised, t_noised=model.ode.t_noised(),
+            latent_cond=model.ode.latent_cond(dims), skilling_hutchinson_noise=shNoise,
+            solver=params.solver, args=(context,), **params.solver_kwargs)
+        nll = -torch.as_tensor(logp, dtype=torch.float32).reshape(-1, nDraws, nFrames)[0]
+        if controlVariate:  # |eps|^2/2 - D/2 has mean 0: same expected value, less spread
+            nll = nll - ((eps.cpu() ** 2).sum(-1) / 2 - dims / 2)
+        out.append(nll.mean(dim=0).numpy())
+    return np.stack(out)
 
 
 def kweighting(sr):
@@ -303,10 +360,20 @@ def main():
                 entr = helper.entr([head], [trail], [latents], noise_levels=levels,
                                    integration_params=entrParams, monte_carlo_samples=args.mc_samples)[0]
         assert ic.shape == entr.shape, (ic.shape, entr.shape)
+        columns = [ic.T, entr.T]
+        names = [f"IC_{t}" for t in levels] + [f"Entropy_{t}" for t in levels]
+        noisedLevels = [t for t in levels if t > 0]
+        if args.noised_ic > 0 and noisedLevels:
+            torch.manual_seed(args.seed)
+            nic = noisedic(helper.model, latents, noisedLevels, args.noised_ic, entrParams)
+            nic = np.pad(nic, ((0, 0), (head, trail)), constant_values=np.nan)  # as pa-audioic pads IC
+            assert nic.shape[1] == ic.shape[1], (nic.shape, ic.shape)
+            columns.append(nic.T)
+            names += [f"NoisedIC_{t}" for t in noisedLevels]
 
         frame = np.arange(1, ic.shape[1] + 1)
-        table = np.column_stack([frame, frame * FRAME_SEC, ic.T, entr.T])
-        header = ",".join(["Frame", "Time"] + [f"IC_{t}" for t in levels] + [f"Entropy_{t}" for t in levels])
+        table = np.column_stack([frame, frame * FRAME_SEC] + columns)
+        header = ",".join(["Frame", "Time"] + names)
         np.savetxt(csvName, table, delimiter=",", header=header, comments="",
                    fmt=["%d", "%.6f"] + ["%.6f"] * (table.shape[1] - 2))
 

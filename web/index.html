@@ -26,6 +26,7 @@
   2026-12-07: pa-audioic cited with both venues of its paper (NeurIPS 2025 AI4Music, EUSIPCO 2026), as its README (SG) (agent)
   2026-12-07: reference titles in APA sentence case (SG) (agent)
   2026-12-08: one noise level, a number field in steps of 0.01 from 0 to 0.99 (SG) (agent)
+ 2026-12-10: settings locked once files are added; Restart button (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -48,6 +49,8 @@
   button { font: inherit; padding: 5px 14px; border-radius: 8px; border: 1px solid var(--accent);
            background: var(--accent); color: #fff; cursor: pointer; }
   button:disabled { opacity: .45; cursor: default; }
+  .settings input:disabled, .settings select:disabled { opacity: .6; }
+  .muted { color: var(--muted); }
   #batch { color: var(--muted); }
   #drop.over { border-color: var(--accent); }
   #drop.disabled { opacity: .5; }
@@ -110,6 +113,8 @@
     <label>Seed <input id="seed" type="number" value="0" min="0" title="For the random numbers of the estimators"></label>
     <label title="The encoder turns the audio into latent frames in windows; a 7.5-s window needs about 1.1 GB of GPU memory, 15 s (the default) about 1.9 GB, 30 s about 3.4 GB (GPUs with more than 4 GB). The values change very slightly with the window">Encoder window <select id="encwin">
       <option value="7.5">7.5 s</option><option value="15" selected>15 s</option><option value="30">30 s</option></select></label>
+    <span id="locked" class="muted" hidden>Settings are fixed for this session.</span>
+    <button id="restartBtn" class="small" hidden title="Reloads the page, so that new settings can be chosen; results not yet downloaded are lost">Restart</button>
   </div>
   <div id="drop" class="disabled">Drop audio files or folders here (WAV, MP3, FLAC, M4A, …)
     <div class="buttons"><button id="pickFiles" disabled>Choose files…</button>

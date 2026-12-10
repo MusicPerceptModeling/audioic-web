@@ -23,6 +23,9 @@
 // 2026-12-07: names after the model, AudioIC: audioic.js, audioic.json, cache audioic-onnx-*
 //             (old adm-onnx-* caches deleted), audioic-web-log.json, audioic-web-results.zip (SG) (agent)
 // 2026-12-08: one noise level, a multiple of 0.01 from 0 to 0.99 (SG) (agent)
+// 2026-12-10: settings read once, when the first files are added, and locked for the
+//             session, so that the log's settings hold for every file (they were read
+//             per file, but logged from the first file only); Restart button (SG) (agent)
 
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 import * as audioic from "./audioic.js";
@@ -42,6 +45,8 @@ let outDir = null;                       // FileSystemDirectoryHandle (Save to f
 const done = [];                         // { csvPath, csv } of finished files
 const batch = { total: 0, finished: 0, errors: 0 };
 const log = { tool: "AudioIC-Web (code/web/index.html)", files: [] };
+let batchSettings = null;               // settings of this session, fixed when the first files are added
+const SETTING_INPUTS = ".settings input, .settings select";
 
 function status(text, cls = "") { $("status").textContent = text; $("status").className = cls; }
 
@@ -115,6 +120,7 @@ async function init() {
   const name = backend === "webgpu" ? "WebGPU (GPU)" : "WebAssembly (CPU; slower)";
   status(`Ready: ${name}, model loaded in ${((performance.now() - t0) / 1000).toFixed(1)} s; ${planText()}.`, "ok");
   $("encwin").addEventListener("change", () => { planMemory(); status(`Settings: ${planText()}.`, "ok"); });
+  for (const el of document.querySelectorAll(SETTING_INPUTS)) el.disabled = false;   // some browsers restore a disabled state on reload
   for (const id of ["drop", "pickFiles", "pickFolder"]) $(id).disabled = false;
   $("drop").classList.remove("disabled");
 }
@@ -244,7 +250,7 @@ async function analyseFile({ file, path }, row) {
   const t0 = performance.now(), csvPath = path.replace(/\.[^./]+$/, "") + ".csv";
   const record = { path, csv: csvPath };
   try {
-    const opts = settings();
+    const opts = batchSettings;
     if (!log.settings) {
       log.started = new Date().toISOString();
       log.settings = { lufs: opts.lufs, loudness_standard: opts.lufs === null ? null : "ITU-R BS.1770-4", noise_levels: opts.levels, entropy: opts.entropy, mc_samples: opts.samples, entropy_estimator: "expected log N(z0)", seed: opts.seed,
@@ -323,11 +329,23 @@ async function analyseFile({ file, path }, row) {
   updateBatch();
 }
 
+// The settings are read once, when the first files are added, and then locked,
+// so that every file of the session (and the log) has the same settings; Restart
+// reloads the page to change them.
+function lockSettings() {
+  try { batchSettings = settings(); } catch (e) { status("Settings: " + e.message + ".", "bad"); return false; }
+  for (const el of document.querySelectorAll(SETTING_INPUTS)) el.disabled = true;
+  $("restartBtn").hidden = false;
+  $("locked").hidden = false;
+  return true;
+}
+
 function addFiles(items) {
   if (!runners) return;
   const audio = items.filter(({ path }) => AUDIO.test(path)).sort((a, b) => a.path.localeCompare(b.path));
   const skipped = items.length - audio.length;
   if (skipped) status(`Skipped ${skipped} file(s) that are not audio (by extension).`);
+  if (!audio.length || (!batchSettings && !lockSettings())) return;   // lock only when there is something to analyse
   batch.total += audio.length;
   updateBatch();
   for (const item of audio) {
@@ -349,6 +367,13 @@ drop.addEventListener("dragleave", () => drop.classList.remove("over"));
 drop.addEventListener("drop", async (e) => {
   e.preventDefault(); drop.classList.remove("over");
   if (runners) addFiles(await filesFromDrop(e.dataTransfer));
+});
+$("restartBtn").addEventListener("click", () => {
+  const unsaved = done.length && !outDir, running = batch.finished < batch.total;
+  if ((unsaved || running) && !confirm((running ? "Files are still being analysed. " : "") +
+      "Restart with new settings? The results on this page will be cleared" + (unsaved ? "; download them first (ZIP)." : ".")))
+    return;
+  location.reload();
 });
 $("zipBtn").addEventListener("click", () => {
   const a = document.createElement("a");
