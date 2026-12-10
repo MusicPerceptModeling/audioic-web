@@ -26,6 +26,7 @@
 // 2026-12-10: settings read once, when the first files are added, and locked for the
 //             session, so that the log's settings hold for every file (they were read
 //             per file, but logged from the first file only); Restart button (SG) (agent)
+// 2026-12-10: noise level limited to 0.3-0.9 (IC biased upwards by the encoder windows below 0.3) (SG) (agent)
 
 import * as ort from "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.webgpu.min.mjs";
 import * as audioic from "./audioic.js";
@@ -168,13 +169,13 @@ async function filesFromDrop(dataTransfer) {
   return out;
 }
 
-// One noise level, a multiple of 0.01 in [0, 0.99] (t = 1 is pure noise: the same value for every
-// frame); rounded to two decimals so that the CSV column reads IC_0.6, not IC_0.6000000000000001.
+// One noise level, a multiple of 0.01 in [0.3, 0.9] (below 0.3, IC is biased upwards by the
+// encoder windows: +0.4 nats at t = 0-0.1, +0.17 at 0.3, none at 0.6; near 1 it is pure noise); rounded to two decimals so that the CSV column reads IC_0.6, not IC_0.6000000000000001.
 // Kept as a list for audioic.analyse.
 function parseLevels() {
   const v = Number($("levels").value), t = Math.round(v * 100) / 100;
-  if ($("levels").value.trim() === "" || !Number.isFinite(v) || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 || t < 0 || t > 0.99)
-    throw new Error("the noise level must be a multiple of 0.01 from 0 to 0.99");
+  if ($("levels").value.trim() === "" || !Number.isFinite(v) || Math.abs(v * 100 - Math.round(v * 100)) > 1e-6 || t < 0.3 || t > 0.9)
+    throw new Error("the noise level must be a multiple of 0.01 from 0.3 to 0.9");
   return [t];
 }
 

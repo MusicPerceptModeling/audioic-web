@@ -27,6 +27,7 @@
   2026-12-07: reference titles in APA sentence case (SG) (agent)
   2026-12-08: one noise level, a number field in steps of 0.01 from 0 to 0.99 (SG) (agent)
  2026-12-10: settings locked once files are added; Restart button (SG) (agent)
+  2026-12-10: noise level limited to 0.3-0.9 (IC biased upwards by the encoder windows below 0.3) (SG) (agent)
 -->
 <style>
   :root { --bg: #fff; --fg: #1d1d1f; --muted: #6e6e73; --panel: #f5f5f7; --line: #d2d2d7;
@@ -107,7 +108,7 @@
   <div id="status">Starting…</div>
   <div class="settings">
     <label title="Scales each file to this integrated loudness (ITU-R BS.1770-4) before the analysis, as audioic_compute.py: IC and entropy depend on the input level, so files recorded at different levels are comparable only after this"><input id="normalise" type="checkbox" checked> Loudness <input id="lufs" type="number" value="-23" min="-70" max="0" step="1"> LUFS</label>
-    <label title="Noise level t of the analysis, a multiple of 0.01 from 0 to 0.99 (0 = clean, 1 = pure noise); 0.6 as in the paper">Noise level <input id="levels" type="number" value="0.6" min="0" max="0.99" step="0.01"></label>
+    <label title="Noise level t of the analysis, a multiple of 0.01 from 0.3 to 0.9 (0 = clean, 1 = pure noise); 0.6 as in the paper. Below 0.3, IC is biased upwards by the encoder windows (about 0.4 nats at t = 0 to 0.1, compared with pa-audioic; none at 0.6), so lower levels are not offered">Noise level <input id="levels" type="number" value="0.6" min="0.3" max="0.9" step="0.01"></label>
     <label><input id="entropy" type="checkbox" checked> Entropy</label>
     <label>Samples <input id="samples" type="number" value="32" min="1" title="Monte Carlo samples per frame for entropy (32 as in the paper; more are slower but less noisy)"></label>
     <label>Seed <input id="seed" type="number" value="0" min="0" title="For the random numbers of the estimators"></label>
